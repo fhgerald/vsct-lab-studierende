@@ -61,6 +61,96 @@ oder `Full`) und gibt der Betreuung Bescheid.
 `Full` dürft ihr nur bis zum Tag vor Labor 4 beantragen. **Achtung:** Bei `Full`
 sind auch Werte weg, die ihr für eigene Zähler gemeldet habt.
 
+## Eigene simulierte Zählpunkte
+
+Wer zusätzliche Anlagen will, deren Werte die Simulation rechnet (zum Beispiel
+mehr PV), legt sie in vier Schritten an. Ein in der App angelegter Zählpunkt allein
+bekommt **keine** Werte: Die Simulation nimmt nur Zählpunkte mit der Datenquelle
+`Simulated`, und die Verteilung D+1 nur solche mit einem Teilnahmezeitraum. Beides
+setzt die App nicht, und den Status kann man dort nicht ändern (das geht im echten
+Betrieb über die Anmeldung beim Netzbetreiber).
+
+Ein Beispiel liegt in der Gemeinschaft `eg-lehrende`: Erzeuger „Studio-Test PV 20 kWp“,
+Nummer `AT0099980000000000000000000000099`.
+
+### 1. Zählpunkt in der App anlegen
+
+App, Gemeinschaft, Zählpunkte, **Neuer Zählpunkt**: Typ (z. B. PV), Anlage, Name,
+Nummer (33 Zeichen), Aufteilungsfaktor. Im Studio lässt sich ein Zählpunkt **nicht**
+neu anlegen, weil das Formular dort die Pflicht-Verknüpfung zur Anlage nicht kennt
+(Fehler „Inbound association … has minimum multiplicity of 'One'“).
+
+### 2. Im Studio Datenquelle, Leistung und Status setzen
+
+Studio, Daten-Explorer, Typ `EnergyCommunity/Producer` (bei Verbrauchern
+`EnergyCommunity/Consumer`), Zählpunkt suchen, öffnen, **Edit**:
+
+| Feld | Wert |
+|---|---|
+| `Metering data source` | `Simulated` |
+| `Energy production capacity` | Leistung in kWp, z. B. 20 (leer: der Simulator nimmt 10) |
+| `State` | `Active` |
+
+Bei Verbrauchern statt der Leistung den Jahresverbrauch (`Energy consumption`, kWh)
+und das Lastprofil (`Load profile`, H0/G0/L0). **Save.** Unter dem Namen steht die
+**rtId** des Zählpunkts (24 Zeichen, mit Kopier-Knopf); ihr braucht sie im nächsten
+Schritt.
+
+### 3. Teilnahmezeitraum im GraphQL-Playground anlegen
+
+Auch den Teilnahmezeitraum kann das Studio-Formular nicht anlegen (gleicher Grund:
+Pflicht-Verknüpfung zum Zählpunkt). Deshalb im Playground
+`https://assets.machasing.com/tenants/<tenant>/graphql/playground`, `<RTID>` zweimal
+ersetzen:
+
+```graphql
+mutation {
+  runtime {
+    energyCommunityParticipationPeriods {
+      create(entities: [{
+        rtWellKnownName: "<RTID>_participation"
+        timeRange: { from: "2026-11-21T23:00:00Z", to: "2099-12-31T23:59:59Z" }
+        meteringPoint: [{ target: { rtId: "<RTID>", ckTypeId: "EnergyCommunity/Producer" }, modOption: CREATE }]
+      }]) { rtId rtWellKnownName timeRange { from to } }
+    }
+  }
+}
+```
+
+- `from` ist der erste Tag der Teilnahme, **Mitternacht Wiener Zeit in UTC**
+  (`23:00Z` des Vortags im Winter, `22:00Z` im Sommer). Das Beispiel heißt: ab 22.11.2026.
+- Bei Verbrauchern `ckTypeId: "EnergyCommunity/Consumer"`.
+- Pro Zählpunkt **ein** Zeitraum. Ein zweiter Aufruf mit derselben rtId schlägt fehl,
+  weil der `rtWellKnownName` schon vergeben ist.
+- Antwort prüfen: Ein Fehler kommt mit HTTP 200 im Feld `errors`.
+
+### 4. Warten und prüfen
+
+Die Simulation läuft täglich um 04:30 UTC und rechnet den Vortag. Beim ersten Lauf legt
+sie die Messanker des neuen Zählpunkts selbst an. Werte gibt es also ab dem Tag,
+an dem ihr fertig wart, sichtbar am Morgen danach. Die Verteilung dieses Tages folgt
+am Abend des nächsten Tages (20:00 UTC) und zählt den Zählpunkt erst ab `from`.
+
+Prüfen im Playground (zeigt Datenquelle, Status, Zeitraum und die Zahl der Anker; nach
+dem ersten Lauf sollte bei einem Erzeuger mindestens ein Anker da sein):
+
+```graphql
+{ runtime { energyCommunityProducer(first: 100) { items {
+  rtId meteringPointNumber meteringDataSource state energyProductionCapacity
+  periods(ckTypeIds: ["EnergyCommunity/ParticipationPeriod"]) { totalCount }
+  children(ckTypeIds: ["Basic.Energy/EnergyMeasurement"]) { totalCount }
+} } } }
+```
+
+Werte für Tage **vor** dem Anlegen gibt es nur mit einem Reset `Values` (siehe oben).
+
+**Achtung beim Reset `Full`:** Er löscht alle Zählpunkte mit der Datenquelle `Simulated`,
+also auch eure eigenen, samt Teilnahmezeitraum, Messankern und der Anlage, wenn sie
+nur simulierte Zählpunkte hat. Danach müsst ihr sie neu anlegen.
+
+Zum Unterschied zu [Seite 5](05-eigene-zaehler.md): Dort meldet ihr die Werte selbst
+(`SelfReported`, ab Labor 4b); hier rechnet sie die Simulation.
+
 ## Presets
 
 Richtwerte je Kalenderjahr; im Sommer und Winter unterscheiden sie sich deutlich.
