@@ -52,9 +52,11 @@ Im **eigenen** Mandanten:
   beantragen ([Seite 4](04-daten-und-simulation.md))
 - eigene Zähler anmelden und melden, sobald sie freigeschaltet sind
   ([Seite 5](05-eigene-zaehler.md))
+- eigene OIDC-Clients für eure Apps anlegen, ändern und löschen
+  ([Seite 13](13-eigener-oidc-client.md))
 
-**Nicht:** Benutzer anlegen, Rollen vergeben, Secrets verwalten, Archive löschen
-oder aktivieren. In die Mandanten anderer Gruppen kommt ihr nicht. Die
+**Nicht:** Benutzer, Gruppen oder Rollen ändern, die Clients der Plattform
+ändern, Archive löschen oder aktivieren. In die Mandanten anderer Gruppen kommt ihr nicht. Die
 Produkt-Abrechnung und die App gibt es als Referenz in `eg-urstein`; in euren
 Mandanten ist die Produkt-Abrechnung nicht installiert, bewertet wird euer
 eigener Dienst.

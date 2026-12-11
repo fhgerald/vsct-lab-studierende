@@ -38,6 +38,7 @@ die allgemeinen OctoMesh-Tutorials sind auf Englisch online
 10. [Team Handelsplattform (IMC)](docs/10-team-handelsplattform.md): inkl. gemeinsamer Datenvertrag
 11. [Fallen und Hilfe](docs/11-fallen-und-hilfe.md)
 12. [Was läuft im Kubernetes-Cluster?](docs/12-kubernetes-uebersicht.md): Übersichtsgrafik
+13. [Anmeldung in der eigenen App (OIDC-Client)](docs/13-eigener-oidc-client.md): Client in Studio anlegen, App konfigurieren
 
 **Beispiele:** [Tagessummen-Dienst auf Kubernetes](beispiele/tagessummen/README.md) (Labor 11.11.: kind, Kontingent, Secret, Probes, Selbstheilung, Knotenausfall, Rollback)
 
